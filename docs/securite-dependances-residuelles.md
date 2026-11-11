@@ -42,6 +42,20 @@ Aucune de ces dépendances n'est tirée par `express`, `impit`, `linkedom` ou
 Aucun exploit n'a été démontré contre ce service par ces paquets. Si un avis
 devient corrigeable sans casser `xactions`, la mise à jour reste préférable.
 
+## Veille du 11/11 : uuid, zod, extract-zip (CVE-2026-41907, CVE-2023-54404, CVE-2026-19693, CVE-2026-56876)
+
+Les trois paquets sont **transitifs** (aucun dans `dependencies`) et arrivent de prod par `xactions@3.5.0`
+(`npm ci --omit=dev` les installe). Décision : **non applicable**, aucun override, aucune montée de majeure.
+
+| Paquet | Direct/transitif · prod/dev | Parents | Décision et raison |
+|---|---|---|---|
+| uuid 8.3.2 | transitif · prod | `bull`, `exceljs` | Non applicable. La faille exige un appel v3/v5/v6 avec `buf`. `bull` et `exceljs` n'appellent que `uuid.v4()` sans `buf` (`bull/lib/queue.js`, `timer-manager.js`, `exceljs/.../cf-rule-ext-xform.js`), et ni l'un ni l'autre n'est chargé par le service. |
+| zod 3.25.76 | transitif · prod | `@atproto/*`, `@modelcontextprotocol/sdk`, `chromium-bidi`, `abitype` (viem) | Non applicable. Le correctif n'existe qu'en 4.x (majeure, non migrée). `server.js` n'importe pas zod et aucun schéma zod ne valide un corps de requête ; le chemin HTTP de `xactions` n'y fait pas référence. Les corps JSON restent plafonnés par `express.json({ limit: '4mb' })`. Le lockfile contient aussi zod 4.5.4 et 4.6.7 pour d'autres parents. |
+| extract-zip 2.0.1 | transitif · prod (installé), jamais exécuté | `puppeteer` → `@puppeteer/browsers` | Non applicable. Aucun correctif publié. Il ne sert qu'à décompresser un navigateur téléchargé, téléchargement désactivé (`PUPPETEER_SKIP_DOWNLOAD=1`). Le service n'extrait aucune archive. |
+
+Contrôle : `grep -rnE "extract-zip|uuid|zod|unzip|\.zip" node_modules/xactions/src/scrapers/twitter/http` ne renvoie rien ;
+`server.js` et `browser-transport.js` n'importent aucun des trois.
+
 ## tinypool : corrigé, pas absent
 
 `tinypool` n'apparaît pas dans `npm ls` et n'existe pas dans `node_modules/tinypool`.
