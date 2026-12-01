@@ -17,6 +17,7 @@
   "overrides": {
     "nodemailer": "^10.0.6",
     "basic-ftp": "^6.2.1",
-    "@rspack/core": "^2.3.0"
+    "@rspack/core": "^2.3.0",
+    "engine.io": "^6.6.12"
   }
 }
