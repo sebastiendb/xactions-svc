@@ -18,6 +18,9 @@
     "nodemailer": "^10.0.6",
     "basic-ftp": "^6.2.1",
     "@rspack/core": "^2.3.0",
-    "engine.io": "^6.6.12"
+    "engine.io": "^6.6.12",
+    "ws": "^8.23.1",
+    "cross-spawn": "^7.1.1",
+    "unzipper": "0.12.4"
   }
 }
