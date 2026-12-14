@@ -53,7 +53,7 @@ let txCache = { tx: null, at: 0, initializing: null };
  * ou que le réseau tombe, on renvoie null → la requête part SANS l'en-tête (comme
  * avant ce module) plutôt que d'échouer sèchement.
  */
-async function transactionGenerator() {
+async function transactionGenerator(cookie) {
     const fresh = txCache.tx && Date.now() - txCache.at < TX_TTL_MS;
     if (fresh) return txCache.tx;
     if (txCache.initializing) return txCache.initializing;
@@ -68,8 +68,14 @@ async function transactionGenerator() {
             // clients différents. On substitue donc le fetch global le temps de
             // l'init (sérialisée par `initializing`), puis on le restaure.
             const doc = await withGlobalFetch(async () => {
+                // Depuis le 14/12/2026, la home x.com DÉCONNECTÉE est servie par une
+                // nouvelle app (x-web) qui ne référence plus le bundle `ondemand.s` :
+                // l'init échouait (« Unable to resolve the X ondemand chunk URL ») et
+                // les écritures partaient sans transaction-id. La home CONNECTÉE (avec
+                // les cookies du compte qui publie) référence toujours `ondemand.s`.
                 const res = await impit.fetch('https://x.com/home', {
                     headers: {
+                        ...(cookie ? { cookie } : {}),
                         accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8',
                         'accept-language': process.env.XACTIONS_ACCEPT_LANGUAGE || 'fr-FR,fr;q=0.9,en-US;q=0.8,en;q=0.7',
                         'cache-control': 'no-cache',
@@ -175,7 +181,7 @@ export async function browserFetch(url, init = {}) {
 
         const path = apiPath(urlString);
         if (path) {
-            const tx = await transactionGenerator();
+            const tx = await transactionGenerator(headers.cookie);
             if (tx) {
                 try {
                     headers['x-client-transaction-id'] = await tx.generateTransactionId(method, path);
